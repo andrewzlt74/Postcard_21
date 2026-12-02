@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Открытка для тебя</title>
+<style>
+  :root {
+    --loader-time: 3.5s;   /* длительность заставки */
+    --spin-time: 3.5s;     /* длительность вращения */
+    --glow: 255, 120, 170; /* цвет свечения (RGB) */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+
+  body {
+    overflow: hidden;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    color: #fff;
+    background: radial-gradient(circle at 50% 40%, #3a1c4a 0%, #1a0b24 60%, #0d0612 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ---------- Заставка ---------- */
+  #loader {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    transition: opacity .6s ease, visibility .6s;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+
+  .loader-heart {
+    font-size: 64px;
+    animation: beat 1s ease-in-out infinite;
+    filter: drop-shadow(0 0 18px rgba(var(--glow), .8));
+  }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    15%      { transform: scale(1.25); }
+    30%      { transform: scale(1); }
+    45%      { transform: scale(1.15); }
+  }
+
+  .loader-text {
+    font-size: clamp(18px, 4.5vw, 28px);
+    letter-spacing: .5px;
+    text-align: center;
+    padding: 0 20px;
+  }
+  .dots span { animation: blink 1.2s infinite; }
+  .dots span:nth-child(2) { animation-delay: .2s; }
+  .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+  .bar {
+    width: min(320px, 70vw);
+    height: 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .12);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #ff7eb3, #ff4f8b, #ffb86c);
+    animation: fill var(--loader-time) ease-in-out forwards;
+  }
+  @keyframes fill { to { width: 100%; } }
+
+  /* ---------- Сцена и карточка ---------- */
+  #scene {
+    perspective: 1600px;
+    opacity: 0;
+    visibility: hidden;
+  }
+  #scene.show { opacity: 1; visibility: visible; }
+
+  .card-wrap.settle { animation: settle .6s ease-out; }
+  @keyframes settle {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  .card {
+    position: relative;
+    width: min(85vw, calc(85vh * 0.75));
+    aspect-ratio: 1224 / 1632;
+    transform-style: preserve-3d;
+    transform: rotateY(180deg) scale(.2);
+  }
+  .card.spin {
+    animation: spin var(--spin-time) cubic-bezier(.2, .7, .3, 1) forwards;
+  }
+  @keyframes spin {
+    from { transform: rotateY(180deg) scale(.2); }
+    to   { transform: rotateY(1440deg) scale(1); } /* 3,5 оборота */
+  }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .front { background: #2a1533; }
+  .front img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .front .fallback {
+    display: none;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    font-size: 18px;
+  }
+  .front.error img { display: none; }
+  .front.error .fallback { display: flex; }
+
+  .back {
+    transform: rotateY(180deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(60px, 18vw, 140px);
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,.25) 0 6%, transparent 7%),
+      radial-gradient(circle at 80% 75%, rgba(255,255,255,.18) 0 8%, transparent 9%),
+      linear-gradient(135deg, #ff7eb3, #ff4f8b 50%, #a83279);
+    border: 6px solid rgba(255, 255, 255, .35);
+  }
+
+  /* Свечение после остановки */
+  .card-wrap.glow .front {
+    animation: glowIn 1s ease-out forwards, glowPulse 3s ease-in-out 1s infinite;
+  }
+  @keyframes glowIn {
+    from { box-shadow: 0 0 0 0 rgba(var(--glow), 0); }
+    to   { box-shadow: 0 0 25px 6px rgba(var(--glow), .6), 0 0 60px 12px rgba(var(--glow), .25); }
+  }
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 25px 6px rgba(var(--glow), .6), 0 0 60px 12px rgba(var(--glow), .25); }
+    50%      { box-shadow: 0 0 35px 9px rgba(var(--glow), .75), 0 0 75px 18px rgba(var(--glow), .32); }
+  }
+
+  /* ---------- Сердечки ---------- */
+  #hearts {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .heart {
+    position: absolute;
+    line-height: 1;
+    will-change: transform, opacity;
+    user-select: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loader-heart, .dots span { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+  <div id="loader">
+    <div class="loader-heart">💖</div>
+    <div class="loader-text">
+      Загружаю хорошее настроение<span class="dots"><span>.</span><span>.</span><span>.</span></span>
+    </div>
+    <div class="bar"><i></i></div>
+  </div>
+
+  <div id="scene">
+    <div class="card-wrap" id="wrap">
+      <div class="card" id="card">
+        <div class="face front" id="front">
+          <img src="image.jpg" width="1224" height="1632" alt="Открытка" id="photo">
+          <div class="fallback">Не удалось загрузить image.jpg</div>
+        </div>
+        <div class="face back">💝</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hearts"></div>
+
+<script>
+(function () {
+  const LOADER_MS = 3500;       // минимум для заставки
+  const IMAGE_TIMEOUT_MS = 10000;
+  const HEART_CHARS = ['❤️', '💖', '💕', '💗', '💘', '💞', '💓'];
+
+  const loader = document.getElementById('loader');
+  const scene  = document.getElementById('scene');
+  const wrap   = document.getElementById('wrap');
+  const card   = document.getElementById('card');
+  const front  = document.getElementById('front');
+  const photo  = document.getElementById('photo');
+  const heartsLayer = document.getElementById('hearts');
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  const imageReady = new Promise(resolve => {
+    if (photo.complete && photo.naturalWidth) return resolve(true);
+    photo.addEventListener('load', () => resolve(true), { once: true });
+    photo.addEventListener('error', () => resolve(false), { once: true });
+  });
+
+  Promise.all([
+    wait(LOADER_MS),
+    Promise.race([imageReady, wait(IMAGE_TIMEOUT_MS).then(() => false)])
+  ]).then(([, ok]) => {
+    if (!ok) front.classList.add('error');
+    start();
+  });
+
+  function start() {
+    loader.classList.add('hidden');
+    scene.classList.add('show');
+
+    if (reduceMotion) {
+      card.style.transform = 'rotateY(0deg) scale(1)';
+      landed();
+      return;
+    }
+
+    card.addEventListener('animationend', landed, { once: true });
+    // небольшая пауза, чтобы заставка успела начать исчезать
+    setTimeout(() => card.classList.add('spin'), 200);
+  }
+
+  function landed() {
+    wrap.classList.add('settle', 'glow');
+    burst(reduceMotion ? 15 : 45);
+    if (!reduceMotion) stream(5000, 220);
+  }
+
+  // Взрыв сердечек от краёв карточки во все стороны
+  function burst(count) {
+    const r = card.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const maxDist = Math.max(window.innerWidth, window.innerHeight) * 0.6;
+
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      // старт на краю карточки по направлению полёта
+      const sx = cx + Math.cos(angle) * r.width  * 0.45;
+      const sy = cy + Math.sin(angle) * r.height * 0.45;
+      const dist = maxDist * (0.35 + Math.random() * 0.65);
+
+      spawnHeart({
+        x: sx,
+        y: sy,
+        dx: Math.cos(angle) * dist,
+        dy: Math.sin(angle) * dist - 60,
+        size: 18 + Math.random() * 26,
+        duration: 1600 + Math.random() * 1400,
+        delay: Math.random() * 250
+      });
+    }
+  }
+
+  // Мягкий поток сердечек, поднимающихся от карточки
+  function stream(totalMs, everyMs) {
+    const timer = setInterval(() => {
+      const r = card.getBoundingClientRect();
+      const fromLeft = Math.random() < 0.5;
+      spawnHeart({
+        x: fromLeft ? r.left + Math.random() * 30 : r.right - Math.random() * 30,
+        y: r.top + r.height * (0.3 + Math.random() * 0.7),
+        dx: (fromLeft ? -1 : 1) * (40 + Math.random() * 120),
+        dy: -(200 + Math.random() * 300),
+        size: 14 + Math.random() * 18,
+        duration: 2500 + Math.random() * 1500,
+        delay: 0
+      });
+    }, everyMs);
+    setTimeout(() => clearInterval(timer), totalMs);
+  }
+
+  function spawnHeart({ x, y, dx, dy, size, duration, delay }) {
+    const el = document.createElement('span');
+    el.className = 'heart';
+    el.textContent = HEART_CHARS[Math.floor(Math.random() * HEART_CHARS.length)];
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.fontSize = size + 'px';
+    heartsLayer.appendChild(el);
+
+    const rot = (Math.random() - 0.5) * 120;
+    const anim = el.animate([
+      { transform: 'translate(-50%, -50%) scale(.3) rotate(0deg)', opacity: 0 },
+      { opacity: 1, offset: 0.15 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${rot}deg)`, opacity: 0 }
+    ], {
+      duration,
+      delay,
+      easing: 'cubic-bezier(.15, .7, .3, 1)',
+      fill: 'both'
+    });
+    anim.onfinish = () => el.remove();
+  }
+})();
+</script>
+</body>
+</html>
